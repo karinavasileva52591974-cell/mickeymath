@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MickeyMath</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ══════════════════════
+       ТОКЕНЫ
+    ══════════════════════ */
+    :root {
+      /* Нейтральная база — тёплый кремовый */
+      --bg:          #EDE8E0;
+      --bg-card:     #E8E3DB;
+      --bg-panel:    #2B2420;
+
+      /* Тени neumorphism */
+      --neu-light:   #F6F2EA;
+      --neu-dark:    #C8C2B6;
+      --neu-inset:   inset 4px 4px 10px #C8C2B6, inset -4px -4px 10px #F6F2EA;
+      --neu-out:     6px 6px 16px #C8C2B6, -6px -6px 16px #F6F2EA;
+      --neu-hover:   8px 8px 22px #C0BAB0, -8px -8px 22px #FEFAF0;
+
+      /* Акцентные цвета — приглушённые */
+      --red:         #C4362A;   /* пыльный красный */
+      --red-soft:    rgba(196,54,42,0.08);
+      --yellow:      #C49234;   /* янтарный */
+      --teal:        #2A8C80;   /* глубокий бирюзовый */
+      --purple:      #6B42C8;   /* сливовый */
+
+      /* Текст */
+      --txt:         #2E2520;
+      --txt-muted:   #7A6E66;
+      --txt-panel:   #EDE8E0;
+    }
+
+    /* ══════════════════════
+       RESET & BASE
+    ══════════════════════ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Очень тонкий Mickey-паттерн на фоне */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle 14px at 40px 40px, rgba(196,54,42,0.045) 100%, transparent 100%),
+        radial-gradient(circle 8px  at 22px 22px, rgba(196,54,42,0.04)  100%, transparent 100%),
+        radial-gradient(circle 8px  at 58px 22px, rgba(196,54,42,0.04)  100%, transparent 100%);
+      background-size: 100px 100px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body > * { position: relative; z-index: 1; }
+
+    /* ══════════════════════
+       MICKEY SVG ICON (CSS)
+       — три круга, узнаваемый силуэт
+    ══════════════════════ */
+    .mickey-icon {
+      display: inline-flex;
+      align-items: flex-end;
+      position: relative;
+      width: 36px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .mickey-icon::before,
+    .mickey-icon::after,
+    .mickey-icon span {
+      content: '';
+      display: block;
+      background: currentColor;
+      border-radius: 50%;
+      position: absolute;
+    }
+    /* Голова */
+    .mickey-icon span {
+      width: 22px;
+      height: 22px;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    /* Левое ухо */
+    .mickey-icon::before {
+      width: 13px;
+      height: 13px;
+      bottom: 16px;
+      left: 0;
+    }
+    /* Правое ухо */
+    .mickey-icon::after {
+      width: 13px;
+      height: 13px;
+      bottom: 16px;
+      right: 0;
+    }
+
+    /* ══════════════════════
+       HEADER
+    ══════════════════════ */
+    .site-header {
+      background: var(--red);
+      padding: 14px 36px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 3px 16px rgba(196,54,42,0.25);
+    }
+
+    .header-logo {
+      font-family: 'Fredoka One', cursive;
+      font-size: 24px;
+      color: #F5EFE4;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-logo .mickey-icon { color: #F5EFE4; width: 32px; height: 28px; }
+    .header-logo .mickey-icon span { width: 20px; height: 20px; }
+    .header-logo .mickey-icon::before,
+    .header-logo .mickey-icon::after { width: 12px; height: 12px; bottom: 14px; }
+
+    .header-subtitle {
+      margin-left: auto;
+      font-size: 12px;
+      color: rgba(245,239,228,0.65);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    /* ══════════════════════
+       LAYOUT
+    ══════════════════════ */
+    .main-layout {
+      flex: 1;
+      display: flex;
+    }
+
+    .lesson {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
+      gap: 0;
+    }
+
+    /* ══════════════════════
+       MODE BADGE
+    ══════════════════════ */
+    .mode-badge {
+      font-family: 'Fredoka One', cursive;
+      font-size: 13px;
+      padding: 5px 18px;
+      border-radius: 30px;
+      margin-bottom: 24px;
+      letter-spacing: 0.04em;
+      box-shadow: var(--neu-out);
+    }
+    .mode-medium { background: var(--bg-card); color: var(--yellow); }
+    .mode-easy   { background: var(--bg-card); color: var(--teal);   }
+    .mode-hard   { background: var(--bg-card); color: var(--purple); }
+
+    /* ══════════════════════
+       TASK CARD — neumorphism
+    ══════════════════════ */
+    .task-card {
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 44px 48px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--neu-out);
+      transition: box-shadow 0.3s;
+      position: relative;
+    }
+    .task-card:hover {
+      box-shadow: var(--neu-hover);
+    }
+
+    /* Декоративные Mickey-уши на карточке */
+    .card-ears {
+      position: absolute;
+      top: -18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 32px;
+      pointer-events: none;
+    }
+    .card-ear {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      box-shadow: var(--neu-out);
+    }
+
+    .task-explanation {
+      font-size: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-weight: 500;
+      text-align: left;
+    }
+    .expl-easy {
+      background: var(--neu-inset);
+      color: var(--teal);
+      box-shadow: var(--neu-inset);
+    }
+    .expl-hard {
+      box-shadow: var(--neu-inset);
+      color: var(--purple);
+    }
+
+    .task-label {
+      font-size: 12px;
+      color: var(--txt-muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .task-formula {
+      font-family: 'Fredoka One', cursive;
+      font-size: 38px;
+      margin-bottom: 32px;
+      color: var(--txt);
+      letter-spacing: 0.01em;
+    }
+
+    /* ══════════════════════
+       INPUT
+    ══════════════════════ */
+    .answer-input {
+      width: 100%;
+      font-size: 18px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      outline: none;
+      text-align: center;
+      margin-bottom: 16px;
+      background: var(--bg-card);
+      color: var(--txt);
+      box-shadow: var(--neu-inset);
+      transition: box-shadow 0.2s;
+    }
+    .answer-input::placeholder { color: var(--txt-muted); font-weight: 400; }
+    .answer-input:focus {
+      box-shadow: var(--neu-inset), 0 0 0 2px rgba(196,54,42,0.2);
+    }
+
+    /* ══════════════════════
+       BUTTONS
+    ══════════════════════ */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-hint {
+      flex: 1;
+      padding: 12px 10px;
+      font-size: 13px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: none;
+      border-radius: 12px;
+      color: var(--yellow);
+      cursor: pointer;
+      box-shadow: var(--neu-out);
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    .btn-hint:hover:not(:disabled) {
+      box-shadow: var(--neu-hover);
+      transform: translateY(-1px);
+    }
+    .btn-hint:active:not(:disabled) {
+      box-shadow: var(--neu-inset);
+      transform: translateY(0);
+    }
+    .btn-hint:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-check {
+      flex: 2;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      background: var(--red);
+      border: none;
+      border-radius: 12px;
+      color: #F5EFE4;
+      cursor: pointer;
+      box-shadow: 4px 4px 12px rgba(196,54,42,0.3), -2px -2px 8px rgba(246,242,234,0.6);
+      transition: box-shadow 0.15s, transform 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .btn-check:hover {
+      box-shadow: 6px 6px 18px rgba(196,54,42,0.38), -2px -2px 8px rgba(246,242,234,0.6);
+      transform: translateY(-1px);
+    }
+    .btn-check:active {
+      box-shadow: 2px 2px 6px rgba(196,54,42,0.3);
+      transform: translateY(1px);
+    }
+
+    /* ══════════════════════
+       HINT TEXT
+    ══════════════════════ */
+    .hint-text-box {
+      margin-top: 14px;
+      font-size: 13px;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: none;
+      font-weight: 500;
+      text-align: left;
+      box-shadow: var(--neu-inset);
+    }
+    .hint-text-box.hint-level-1 { color: var(--yellow); }
+    .hint-text-box.hint-level-2 { color: var(--red);    }
+
+    /* ══════════════════════
+       RESULT TEXT
+    ══════════════════════ */
+    .result-text-box {
+      margin-top: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      display: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      box-shadow: var(--neu-inset);
+    }
+    .result-text-box.correct { color: var(--teal);   }
+    .result-text-box.wrong   { color: var(--red);    }
+
+    /* ══════════════════════
+       MCQ OPTIONS
+    ══════════════════════ */
+    .mcq-options {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .mcq-btn {
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      background: var(--bg-card);
+      color: var(--txt);
+      cursor: pointer;
+      text-align: left;
+      box-shadow: var(--neu-out);
+      transition: box-shadow 0.15s, transform 0.1s;
+    }
+    .mcq-btn:hover:not(:disabled) {
+      box-shadow: var(--neu-hover);
+      transform: translateX(3px);
+    }
+    .mcq-btn.correct {
+      color: var(--teal);
+      box-shadow: var(--neu-inset);
+      pointer-events: none;
+    }
+    .mcq-btn.wrong {
+      color: var(--red);
+      box-shadow: var(--neu-inset);
+      pointer-events: none;
+    }
+
+    /* ══════════════════════
+       CARD FLASH
+    ══════════════════════ */
+    @keyframes cardFlash {
+      0%   { opacity: 1; transform: scale(1); }
+      40%  { opacity: 0; transform: scale(0.97); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .task-card.flashing { animation: cardFlash 0.38s ease; }
+
+    /* ══════════════════════
+       TASK NAV
+    ══════════════════════ */
+    .task-nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 28px;
+    }
+
+    .nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-card);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--red);
+      font-weight: 700;
+      box-shadow: var(--neu-out);
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      box-shadow: var(--neu-hover);
+      transform: translateY(-1px);
+    }
+    .nav-btn:active:not(:disabled) {
+      box-shadow: var(--neu-inset);
+      transform: translateY(0);
+    }
+    .nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+    .task-dots { display: flex; gap: 10px; }
+
+    .task-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      box-shadow: var(--neu-out);
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .task-dot.active {
+      background: var(--red);
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--red);
+      transform: scale(1.2);
+    }
+    .task-dot.done {
+      background: var(--teal);
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--teal);
+    }
+
+    /* ══════════════════════
+       RIGHT PANEL
+    ══════════════════════ */
+    .plugin-panel {
+      width: 280px;
+      background: var(--bg-panel);
+      border-left: 1px solid rgba(196,54,42,0.18);
+      padding: 32px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Декоративный Mickey в панели */
+    .panel-mickey {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+    .panel-mickey .mickey-icon {
+      width: 44px;
+      height: 38px;
+      color: var(--red);
+      opacity: 0.7;
+    }
+    .panel-mickey .mickey-icon span { width: 26px; height: 26px; }
+    .panel-mickey .mickey-icon::before,
+    .panel-mickey .mickey-icon::after { width: 15px; height: 15px; bottom: 20px; }
+
+    .panel-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 14px;
+      color: rgba(237,232,224,0.5);
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mode-indicator {
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 13px;
+      text-align: center;
+      border: 1px solid rgba(237,232,224,0.1);
+      transition: background 0.35s, color 0.35s;
+      letter-spacing: 0.03em;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: rgba(237,232,224,0.5);
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .metric-label span:last-child {
+      color: rgba(237,232,224,0.85);
+    }
+
+    .metric-bar-bg {
+      height: 6px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .metric-bar {
+      height: 6px;
+      border-radius: 3px;
+      transition: width 0.45s ease, background 0.45s;
+    }
+
+    .status-box {
+      background: rgba(237,232,224,0.05);
+      border: 1px solid rgba(237,232,224,0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: rgba(237,232,224,0.7);
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-green  { background: #5EC288; }
+    .dot-yellow { background: #C49234; }
+    .dot-red    { background: #C4362A; }
+
+    /* ══════════════════════
+       DEBUG PANEL
+    ══════════════════════ */
+    .plugin-panel {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(237,232,224,0.1) transparent;
+    }
+
+    .debug-sep {
+      height: 1px;
+      background: rgba(237,232,224,0.08);
+      margin: 4px 0;
+    }
+
+    .debug-section { display: flex; flex-direction: column; gap: 12px; }
+
+    .debug-header {
+      font-family: 'Fredoka One', cursive;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(237,232,224,0.28);
+      text-align: center;
+    }
+
+    .debug-block { display: flex; flex-direction: column; gap: 5px; }
+
+    .debug-subtitle {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: rgba(237,232,224,0.3);
+      margin-bottom: 2px;
+    }
+
+    .factor-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(237,232,224,0.45);
+      padding: 3px 0;
+    }
+    .factor-row.factor-total {
+      border-top: 1px solid rgba(237,232,224,0.08);
+      margin-top: 2px;
+      padding-top: 5px;
+      font-weight: 700;
+      color: rgba(237,232,224,0.7);
+    }
+    .factor-val {
+      font-family: 'Fredoka One', cursive;
+      font-size: 12px;
+      min-width: 36px;
+      text-align: right;
+      transition: color 0.3s;
+    }
+
+    .factor-weight {
+      font-size: 9px;
+      color: rgba(237,232,224,0.2);
+      margin-left: 2px;
+    }
+
+    .emo-state-label {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(237,232,224,0.05);
+      text-align: center;
+      transition: color 0.3s;
+    }
+
+    .prediction-pill {
+      font-family: 'Fredoka One', cursive;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(237,232,224,0.05);
+      text-align: center;
+      letter-spacing: 0.03em;
+      transition: color 0.3s;
+    }
+
+    .reasoning-text {
+      font-size: 11px;
+      line-height: 1.55;
+      color: rgba(237,232,224,0.45);
+      font-weight: 500;
+      font-style: italic;
+    }
+
+    /* ══════════════════════
+       EFFECTIVENESS METRICS
+    ══════════════════════ */
+    .metrics-section { display: flex; flex-direction: column; gap: 12px; }
+
+    .metrics-header {
+      font-family: 'Fredoka One', cursive;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(237,232,224,0.28);
+      text-align: center;
+    }
+
+    .eff-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eff-metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .eff-metric-name {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(237,232,224,0.3);
+    }
+
+    .eff-metric-value {
+      font-family: 'Fredoka One', cursive;
+      font-size: 13px;
+      color: rgba(237,232,224,0.75);
+      transition: color 0.3s;
+    }
+
+    .eff-bar-bg {
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .eff-bar {
+      height: 4px;
+      border-radius: 2px;
+      transition: width 0.5s ease, background 0.4s;
+    }
+
+    /* Эмо-распределение — 5 мини-полосок */
+    .emo-dist {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .emo-dist-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .emo-dist-label {
+      font-size: 9px;
+      color: rgba(237,232,224,0.28);
+      width: 60px;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
+
+    .emo-dist-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .emo-dist-bar {
+      height: 4px;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    .emo-dist-pct {
+      font-size: 9px;
+      color: rgba(237,232,224,0.35);
+      width: 22px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════
+       MOTIVATION TOAST
+    ══════════════════════ */
+    .motivation-toast {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-card);
+      border-radius: 18px;
+      padding: 14px 26px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--txt);
+      box-shadow: var(--neu-out), 0 8px 32px rgba(30,20,16,0.18);
+      z-index: 400;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      max-width: 92vw;
+      white-space: normal;
+      text-align: center;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .motivation-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .motivation-toast.hide {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    /* ══════════════════════
+       EMOTION MODAL
+    ══════════════════════ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30,20,16,0.55);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 40px 44px;
+      text-align: center;
+      max-width: 460px;
+      width: 94%;
+      box-shadow: var(--neu-out), 0 20px 60px rgba(30,20,16,0.25);
+      transform: scale(0.90) translateY(16px);
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+    .modal-overlay.visible .modal { transform: scale(1) translateY(0); }
+
+    /* Уши на модалке */
+    .modal-ear-l,
+    .modal-ear-r {
+      position: absolute;
+      top: -16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      box-shadow: var(--neu-out);
+    }
+    .modal-ear-l { left: 32px; }
+    .modal-ear-r { right: 32px; }
+
+    .modal-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 20px;
+      color: var(--txt);
+      margin-bottom: 6px;
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: var(--txt-muted);
+      margin-bottom: 28px;
+    }
+
+    .modal-icon {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .modal-icon .mickey-icon {
+      width: 38px; height: 34px;
+      color: var(--red); opacity: 0.65;
+    }
+    .modal-icon .mickey-icon span { width: 22px; height: 22px; }
+    .modal-icon .mickey-icon::before,
+    .modal-icon .mickey-icon::after { width: 13px; height: 13px; bottom: 15px; }
+
+    .question-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .option-card {
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 13px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 500;
+      border: none;
+      border-radius: 12px;
+      background: var(--bg-card);
+      color: var(--txt);
+      cursor: pointer;
+      text-align: left;
+      box-shadow: var(--neu-out);
+      transition: box-shadow 0.15s, transform 0.15s, opacity 0.3s, color 0.2s;
+    }
+    .option-card:hover {
+      box-shadow: var(--neu-hover);
+      transform: translateX(5px);
+    }
+    .option-card:active {
+      box-shadow: var(--neu-inset);
+      transform: translateX(0);
+    }
+    .option-card.selected {
+      box-shadow: var(--neu-inset);
+      color: var(--red);
+    }
+    .option-card.dimmed {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    @keyframes modalFadeOut {
+      to { opacity: 0; transform: scale(0.95) translateY(8px); }
+    }
+    .modal.closing { animation: modalFadeOut 0.28s ease forwards; }
+
+    /* ══════════════════════
+       MICKEY DANCE STAGE
+    ══════════════════════ */
+    #mickeyStage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 300;
+      overflow: hidden;
+    }
+
+    /* Mickey SVG dancer */
+    .mickey-dancer {
+      position: absolute;
+      bottom: -120px;
+      display: flex;
+      align-items: flex-end;
+      transform-origin: bottom center;
+      filter: drop-shadow(0 4px 14px rgba(30,20,16,0.25));
+    }
+
+    /* SVG внутри dancer-а */
+    .mickey-dancer svg {
+      display: block;
+    }
+
+    @keyframes mickeyRise {
+      from { bottom: -120px; }
+      to   { bottom: 50px;   }
+    }
+    @keyframes mickeyDance {
+      0%   { transform: rotate(-16deg) scaleX(1); }
+      100% { transform: rotate(16deg)  scaleX(1); }
+    }
+    @keyframes mickeyFly {
+      to { bottom: 120vh; transform: rotate(360deg) scale(0.4); opacity: 0; }
+    }
+
+    /* Confetti */
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to { top: 110vh; transform: rotate(640deg) translateX(40px); opacity: 0; }
+    }
+
+    /* ══════════════════════
+       КНОПКА-ТОГГЛ ПАНЕЛИ
+       (скрыта на десктопе)
+    ══════════════════════ */
+    .panel-toggle {
+      display: none;
+    }
+
+    /* ══════════════════════════════════════
+       МОБИЛЬНЫЙ АДАПТИВ — всё до 768px
+    ══════════════════════════════════════ */
+    @media (max-width: 768px) {
+
+      /* Layout: две колонки → одна */
+      .main-layout {
+        flex-direction: column;
+        position: relative;
+      }
+
+      /* Урок занимает всю ширину, меньше отступы */
+      .lesson {
+        padding: 28px 16px 100px; /* снизу место под кнопку тоггла */
+        justify-content: flex-start;
+      }
+
+      /* Карточка — компактнее */
+      .task-card {
+        padding: 36px 22px 28px;
+        border-radius: 22px;
+      }
+
+      /* Формула — чуть мельче */
+      .task-formula {
+        font-size: 28px;
+        margin-bottom: 22px;
+      }
+
+      /* MCQ-кнопки — крупнее для пальца */
+      .mcq-btn {
+        padding: 15px 16px;
+        font-size: 14px;
+      }
+
+      /* Кнопки действий */
+      .btn-hint, .btn-check {
+        padding: 14px 10px;
+        font-size: 13px;
+      }
+
+      /* Поле ввода */
+      .answer-input {
+        font-size: 16px; /* предотвращает авто-зум на iOS */
+        padding: 14px 16px;
+      }
+
+      /* Навигационные точки */
+      .task-nav {
+        margin-top: 20px;
+      }
+      .nav-btn {
+        width: 44px;
+        height: 44px;
+      }
+
+      /* Шапка */
+      .site-header {
+        padding: 12px 18px;
+      }
+      .header-logo {
+        font-size: 20px;
+      }
+      .header-subtitle {
+        display: none; /* убираем подзаголовок — слишком узко */
+      }
+
+      /* Мотивационный тост — выше из-за кнопки снизу */
+      .motivation-toast {
+        bottom: 80px;
+      }
+
+      /* ── ПАНЕЛЬ ПЛАГИНА ── */
+      /* По умолчанию скрыта, выезжает снизу по кнопке */
+      .plugin-panel {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-height: 70vh;
+        border-left: none;
+        border-top: 2px solid rgba(196,54,42,0.25);
+        border-radius: 20px 20px 0 0;
+        padding: 20px 20px 32px;
+        gap: 14px;
+        z-index: 150;
+        transform: translateY(100%);
+        transition: transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1);
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .plugin-panel.panel-open {
+        transform: translateY(0);
+      }
+
+      /* Кнопка-тоггл — фиксирована снизу */
+      .panel-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        z-index: 160;
+        background: var(--red);
+        color: #F5EFE4;
+        border: none;
+        border-radius: 50px;
+        padding: 10px 18px 10px 12px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 18px rgba(196,54,42,0.4);
+        transition: box-shadow 0.15s, transform 0.15s;
+      }
+      .panel-toggle:active {
+        transform: scale(0.95);
+      }
+      .panel-toggle .mickey-icon {
+        width: 22px;
+        height: 20px;
+        color: #F5EFE4;
+        flex-shrink: 0;
+      }
+      .panel-toggle .mickey-icon span {
+        width: 14px;
+        height: 14px;
+      }
+      .panel-toggle .mickey-icon::before,
+      .panel-toggle .mickey-icon::after {
+        width: 8px;
+        height: 8px;
+        bottom: 10px;
+      }
+
+      /* Ручка-полоска сверху панели */
+      .plugin-panel::before {
+        content: '';
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(237,232,224,0.2);
+        margin: 0 auto 12px;
+        flex-shrink: 0;
+      }
+
+      /* Двухколоночная сетка метрик в панели — на телефоне горизонтально */
+      .plugin-panel .metric {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        align-items: center;
+      }
+      .plugin-panel .metric .metric-label {
+        grid-column: span 2;
+      }
+      .plugin-panel .metric .metric-bar-bg {
+        grid-column: span 2;
+      }
+
+      /* Чек-ин модалка — мельче на телефоне */
+      .modal {
+        padding: 28px 20px;
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: 0;
+        transform: translateY(100%) !important;
+      }
+      .modal-overlay.visible .modal {
+        transform: translateY(0) !important;
+      }
+      .modal-overlay {
+        align-items: flex-end;
+      }
+      .modal-ear-l, .modal-ear-r {
+        display: none; /* уши не нужны в bottom-sheet */
+      }
+      .modal-icon {
+        margin-bottom: 10px;
+      }
+
+      /* Варианты ответов в чек-ине — крупнее */
+      .option-card {
+        padding: 14px 16px;
+        font-size: 13px;
+      }
+
+    }
+  </style>
+</head>
+<body>
+
+  <div id="mickeyStage"></div>
+  <div id="motivationToast" class="motivation-toast"></div>
+
+  <!-- CHECK-IN MODAL -->
+  <div class="modal-overlay" id="emoModal">
+    <div class="modal" id="emoModalInner">
+      <div class="modal-ear-l"></div>
+      <div class="modal-ear-r"></div>
+      <div class="modal-icon"><div class="mickey-icon"><span></span></div></div>
+      <div class="modal-title" id="modalQuestion"></div>
+      <div class="modal-sub" style="margin-bottom:20px">Выбери один вариант</div>
+      <div class="question-options" id="modalOptions"></div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-logo">
+      <div class="mickey-icon"><span></span></div>
+      MickeyMath
+    </div>
+    <div class="header-subtitle">Адаптивный тренажёр математики</div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main-layout">
+
+    <div class="lesson">
+
+      <div class="mode-badge mode-medium" id="modeBadge">Средний режим</div>
+
+      <div class="task-card">
+        <div class="card-ears">
+          <div class="card-ear"></div>
+          <div class="card-ear"></div>
+        </div>
+
+        <div id="taskExplanation" class="task-explanation" style="display:none"></div>
+        <div class="task-label"   id="taskLabel">Задача 1 из 5 — раскрой скобки</div>
+        <div class="task-formula" id="taskFormula">3(x + 4) = ?</div>
+
+        <div id="mcqOptions" class="mcq-options"></div>
+
+        <input
+          class="answer-input"
+          type="text"
+          id="answerInput"
+          placeholder="Введи ответ..."
+          onkeydown="if(event.key==='Enter') checkAnswer()"
+        >
+
+        <div class="btn-row" id="btnRow">
+          <button class="btn-hint"  id="btnHint"  onclick="showHint()">Подсказка</button>
+          <button class="btn-check" id="btnCheck" onclick="checkAnswer()">Проверить</button>
+        </div>
+
+        <div id="hintText"   class="hint-text-box"></div>
+        <div id="resultText" class="result-text-box"></div>
+      </div>
+
+      <div class="task-nav">
+        <button class="nav-btn" id="btnPrev" onclick="goToTask(currentTask - 1)">←</button>
+        <div class="task-dots" id="taskDots"></div>
+        <button class="nav-btn" id="btnNext" onclick="goToTask(currentTask + 1)">→</button>
+      </div>
+
+    </div>
+
+    <!-- КНОПКА ПЛАГИНА (только мобильный) -->
+    <button class="panel-toggle" id="panelToggle" onclick="togglePanel()">
+      <div class="mickey-icon"><span></span></div>
+      Плагин
+    </button>
+
+    <!-- PLUGIN PANEL -->
+    <div class="plugin-panel" id="pluginPanel">
+
+      <div class="panel-mickey">
+        <div class="mickey-icon"><span></span></div>
+      </div>
+
+      <div class="panel-title">Плагин адаптации</div>
+
+      <div id="modeIndicator" class="mode-indicator"
+           style="background:rgba(196,146,52,0.15);color:#C49234;border-color:rgba(196,146,52,0.25)">
+        Средний режим
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">
+          <span>Баллы серии</span>
+          <span id="streakCount">—</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar" id="streakBar" style="width:50%;background:#6B42C8"></div>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">
+          <span>Ошибки</span>
+          <span id="errCount">0 / 3</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar" id="errBar" style="width:0%;background:#C4362A"></div>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">
+          <span>Подсказки</span>
+          <span id="hintCount">0</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar" id="hintBar" style="width:0%;background:#C49234"></div>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">
+          <span>Время</span>
+          <span id="timeDisplay">0 сек</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar" id="timeBar" style="width:5%;background:#2A8C80"></div>
+        </div>
+      </div>
+
+      <div class="status-box" id="pluginStatus">
+        <span class="status-dot dot-green"></span>
+        Всё в порядке — продолжаем
+      </div>
+
+      <div class="debug-sep"></div>
+
+      <!-- DEBUG SECTION -->
+      <div class="debug-section">
+
+        <div class="debug-header">Анализ решения</div>
+
+        <div class="debug-block">
+          <div class="debug-subtitle">Факторы оценки</div>
+          <div class="factor-row">
+            <span>Ошибки<span class="factor-weight">×1</span></span>
+            <span class="factor-val" id="dbgErr">+2</span>
+          </div>
+          <div class="factor-row">
+            <span>Время<span class="factor-weight">×1</span></span>
+            <span class="factor-val" id="dbgTime">+0</span>
+          </div>
+          <div class="factor-row">
+            <span>Подсказки<span class="factor-weight">×1</span></span>
+            <span class="factor-val" id="dbgHint">+1</span>
+          </div>
+          <div class="factor-row">
+            <span>Настроение<span class="factor-weight">×0.7</span></span>
+            <span class="factor-val" id="dbgEmo">—</span>
+          </div>
+          <div class="factor-row">
+            <span>Стабильность<span class="factor-weight">×1</span></span>
+            <span class="factor-val" id="dbgStab">0</span>
+          </div>
+          <div class="factor-row factor-total">
+            <span>Сумма</span>
+            <span class="factor-val" id="dbgTotal">+3</span>
+          </div>
+        </div>
+
+        <div class="debug-block">
+          <div class="debug-subtitle">Эмоциональный сигнал</div>
+          <div class="emo-state-label" id="dbgEmoState">Нет данных</div>
+        </div>
+
+        <div class="debug-block">
+          <div class="debug-subtitle">Прогноз</div>
+          <div class="prediction-pill" id="dbgPrediction">Средний режим</div>
+        </div>
+
+        <div class="debug-block">
+          <div class="debug-subtitle">Почему</div>
+          <div class="reasoning-text" id="dbgReason">Ожидаем результат задачи</div>
+        </div>
+
+      </div>
+
+      <div class="debug-sep"></div>
+
+      <!-- EFFECTIVENESS METRICS -->
+      <div class="metrics-section">
+
+        <div class="metrics-header">Эффективность</div>
+
+        <!-- 1. Completion Rate -->
+        <div class="eff-metric">
+          <div class="eff-metric-header">
+            <span class="eff-metric-name">Завершаемость</span>
+            <span class="eff-metric-value" id="mCompletion">—</span>
+          </div>
+          <div class="eff-bar-bg">
+            <div class="eff-bar" id="mCompletionBar" style="width:0%;background:#2A8C80"></div>
+          </div>
+        </div>
+
+        <!-- 2. Emotional Distribution -->
+        <div class="eff-metric">
+          <div class="eff-metric-header">
+            <span class="eff-metric-name">Чек-ин ответы</span>
+            <span class="eff-metric-value" id="mEmoTotal">0</span>
+          </div>
+          <div class="emo-dist" id="mEmoDist">
+            <div class="emo-dist-row">
+              <span class="emo-dist-label">Отлично</span>
+              <div class="emo-dist-bar-bg"><div class="emo-dist-bar" id="mEmo1" style="width:0%;background:#5EC288"></div></div>
+              <span class="emo-dist-pct" id="mEmo1p">—</span>
+            </div>
+            <div class="emo-dist-row">
+              <span class="emo-dist-label">Хорошо</span>
+              <div class="emo-dist-bar-bg"><div class="emo-dist-bar" id="mEmo2" style="width:0%;background:#8BC48A"></div></div>
+              <span class="emo-dist-pct" id="mEmo2p">—</span>
+            </div>
+            <div class="emo-dist-row">
+              <span class="emo-dist-label">Нейтрально</span>
+              <div class="emo-dist-bar-bg"><div class="emo-dist-bar" id="mEmo3" style="width:0%;background:#7A6E66"></div></div>
+              <span class="emo-dist-pct" id="mEmo3p">—</span>
+            </div>
+            <div class="emo-dist-row">
+              <span class="emo-dist-label">Устал(-а)</span>
+              <div class="emo-dist-bar-bg"><div class="emo-dist-bar" id="mEmo4" style="width:0%;background:#C49234"></div></div>
+              <span class="emo-dist-pct" id="mEmo4p">—</span>
+            </div>
+            <div class="emo-dist-row">
+              <span class="emo-dist-label">Фрустрация</span>
+              <div class="emo-dist-bar-bg"><div class="emo-dist-bar" id="mEmo5" style="width:0%;background:#C4362A"></div></div>
+              <span class="emo-dist-pct" id="mEmo5p">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Average Time -->
+        <div class="eff-metric">
+          <div class="eff-metric-header">
+            <span class="eff-metric-name">Среднее время</span>
+            <span class="eff-metric-value" id="mAvgTime">—</span>
+          </div>
+          <div class="eff-bar-bg">
+            <div class="eff-bar" id="mAvgTimeBar" style="width:0%;background:#6B42C8"></div>
+          </div>
+        </div>
+
+        <!-- 4. Hint Rate -->
+        <div class="eff-metric">
+          <div class="eff-metric-header">
+            <span class="eff-metric-name">Подсказок / задача</span>
+            <span class="eff-metric-value" id="mHintRate">—</span>
+          </div>
+          <div class="eff-bar-bg">
+            <div class="eff-bar" id="mHintRateBar" style="width:0%;background:#C49234"></div>
+          </div>
+        </div>
+
+        <!-- 5. Mode Switches -->
+        <div class="eff-metric">
+          <div class="eff-metric-header">
+            <span class="eff-metric-name">Смен режима</span>
+            <span class="eff-metric-value" id="mModeSwitches">0</span>
+          </div>
+          <div class="eff-bar-bg">
+            <div class="eff-bar" id="mModeSwitchesBar" style="width:0%;background:#C4362A"></div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // ═══════════════════════════════
+    // ДАННЫЕ
+    // ═══════════════════════════════
+    const normalTasks = [
+      {
+        label:   "раскрой скобки",
+        formula: "3(x − 4) = ?",
+        answers: ["3x-12", "3x - 12"],
+        hint1:   "💡 Внутри скобок два слагаемых — каждое нужно обработать",
+        hint2:   "👉 Умножь 3 на x и отдельно на −4, потом запиши результат",
+      },
+      {
+        label:   "раскрой скобки",
+        formula: "2(x − 5) = ?",
+        answers: ["2x-10", "2x - 10", "2x−10"],
+        hint1:   "💡 Не забудь, что число перед скобкой влияет на всё внутри",
+        hint2:   "👉 2·x = 2x и 2·(−5) = −10, затем просто запиши вместе",
+      },
+      {
+        label:   "раскрой скобки",
+        formula: "6(2x + 3) = ?",
+        answers: ["12x+18", "12x + 18"],
+        hint1:   "💡 Сначала разберись, что именно стоит внутри скобок",
+        hint2:   "👉 6·2x = 12x и 6·3 = 18, потом сложи",
+      },
+      {
+        label:   "раскрой скобки",
+        formula: "(x + 2)(x + 3) = ?",
+        answers: ["x²+5x+6", "x² + 5x + 6", "x^2+5x+6"],
+        hint1:   "💡 Каждая часть первой скобки взаимодействует со второй",
+        hint2:   "👉 x·x = x², x·3 = 3x, 2·x = 2x, 2·3 = 6 — сложи всё",
+      },
+      {
+        label:   "раскрой скобки",
+        formula: "(x + 1)(x + 4) = ?",
+        answers: ["x²+5x+4", "x² + 5x + 4", "x^2+5x+4"],
+        hint1:   "💡 Попробуй разложить умножение на несколько маленьких шагов",
+        hint2:   "👉 x·x = x², x·4 = 4x, 1·x = x, 1·4 = 4 → сложи",
+      },
+    ];
+
+    const easyTaskPool = [
+      {
+        label:       "выбери правильный ответ",
+        formula:     "2(x + 1) = ?",
+        explanation: "Просто умножь каждое слагаемое на 2",
+        hint1:       "💡 Представь, что 2 «заходит» внутрь скобок",
+        hint2:       "👉 2·x = 2x и 2·1 = 2, запиши вместе",
+        explClass:   "expl-easy",
+        options:     ["2x + 2", "2x + 1", "2x", "4x + 2"],
+        correct:     "2x + 2",
+      },
+      {
+        label:       "выбери правильный ответ",
+        formula:     "2(x + 3) = ?",
+        explanation: "Умножаем каждый член в скобках на 2",
+        hint1:       "💡 Просто умножь каждое слагаемое на 2",
+        hint2:       "👉 2·x = 2x, 2·3 = 6 → ответ 2x + 6",
+        explClass:   "expl-easy",
+        options:     ["2x + 6", "2x + 3", "x + 6", "2x - 6"],
+        correct:     "2x + 6",
+      },
+      {
+        label:       "выбери правильный ответ",
+        formula:     "3(2x + 1) = ?",
+        explanation: "Умножаем каждый член на 3",
+        hint1:       "💡 Умножь 3 на каждое слагаемое внутри скобок",
+        hint2:       "👉 3·2x = 6x, 3·1 = 3 → ответ 6x + 3",
+        explClass:   "expl-easy",
+        options:     ["6x + 3", "5x + 3", "6x + 1", "3x + 3"],
+        correct:     "6x + 3",
+      },
+      {
+        label:       "выбери правильный ответ",
+        formula:     "5(x - 2) = ?",
+        explanation: "Не забывай про минус при умножении",
+        hint1:       "💡 Умножь 5 на каждое число в скобках",
+        hint2:       "👉 5·x = 5x, 5·(-2) = -10 → ответ 5x - 10",
+        explClass:   "expl-easy",
+        options:     ["5x - 10", "5x + 10", "5x - 2", "3x - 10"],
+        correct:     "5x - 10",
+      },
+    ];
+
+    const hardTaskPool = [
+      {
+        label:       "раскрой двойные скобки",
+        formula:     "(2x + 1)(x + 3) = ?",
+        explanation: "Дистрибутивный закон: (a+b)(c+d) = ac+ad+bc+bd",
+        hint1:       "💡 Каждый элемент первой скобки умножь на каждый элемент второй",
+        hint2:       "👉 2x·x = 2x², 2x·3 = 6x, 1·x = x, 1·3 = 3 → 2x²+7x+3",
+        explClass:   "expl-hard",
+        answers:     ["2x²+7x+3", "2x² + 7x + 3", "2x^2+7x+3", "2x^2 + 7x + 3"],
+      },
+      {
+        label:       "раскрой двойные скобки",
+        formula:     "(3x - 2)(x + 4) = ?",
+        explanation: "Внимательно с минусом при умножении",
+        hint1:       "💡 Умножь каждый член первой скобки на каждый член второй",
+        hint2:       "👉 3x·x = 3x², 3x·4 = 12x, -2·x = -2x, -2·4 = -8 → 3x²+10x-8",
+        explClass:   "expl-hard",
+        answers:     ["3x²+10x-8", "3x² + 10x - 8", "3x^2+10x-8", "3x^2 + 10x - 8"],
+      },
+      {
+        label:       "раскрой тройные скобки",
+        formula:     "2(x + 1)(x - 3) = ?",
+        explanation: "Сначала раскрой скобки, потом умножь на 2",
+        hint1:       "💡 Сначала раскрой (x+1)(x-3), потом умножь результат на 2",
+        hint2:       "👉 (x+1)(x-3) = x²-2x-3, потом ×2 → 2x²-4x-6",
+        explClass:   "expl-hard",
+        answers:     ["2x²-4x-6", "2x² - 4x - 6", "2x^2-4x-6", "2x^2 - 4x - 6"],
+      },
+    ];
+
+    const EXPECTED_TIME = { easy: 30, medium: 60, hard: 120 };
+
+    // ═══════════════════════════════
+    // СОСТОЯНИЕ
+    // ═══════════════════════════════
+    let currentTask       = 0;
+    let currentMode       = 'medium';
+    let errors            = 0;
+    let hints             = 0;
+    let hintLevel         = 0;
+    let taskStart         = Date.now();
+    let modalShown        = false;
+    let statusLocked      = false;
+    let pendingEmojiScore = 0;
+    let taskHistory       = [];
+    let easyTaskIndex     = 0;
+    let hardTaskIndex     = 0;
+    let currentEasyTask   = null;
+    let currentHardTask   = null;
+    const done = new Array(normalTasks.length).fill(false);
+
+    // ═══════════════════════════════
+    // МЕТРИКИ ЭФФЕКТИВНОСТИ
+    // ═══════════════════════════════
+    const effMetrics = {
+      tasksStarted:    0,   // задач начато
+      tasksCompleted:  0,   // задач решено верно
+      totalTimeSec:    0,   // суммарное время всех решённых задач
+      totalHints:      0,   // суммарно запрошено подсказок (по задачам)
+      modeSwitches:    0,   // переключений режима за сессию
+      // Распределение чек-ин ответов: индекс = позиция ответа (1..5)
+      emoResponses:    [0, 0, 0, 0, 0],
+    };
+
+    // ═══════════════════════════════
+    // НАВИГАЦИОННЫЕ ТОЧКИ
+    // ═══════════════════════════════
+    const dotsEl = document.getElementById('taskDots');
+    normalTasks.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'task-dot' + (i === 0 ? ' active' : '');
+      dot.onclick = () => goToTask(i);
+      dotsEl.appendChild(dot);
+    });
+
+    // ═══════════════════════════════
+    // АНИМАЦИЯ КАРТОЧКИ
+    // ═══════════════════════════════
+    function flashCard(callback) {
+      const card = document.querySelector('.task-card');
+      card.classList.add('flashing');
+      card.addEventListener('animationend', function h() {
+        card.classList.remove('flashing');
+        card.removeEventListener('animationend', h);
+        if (callback) callback();
+      }, { once: true });
+    }
+
+    // ═══════════════════════════════
+    // MICKEY SVG BUILDER
+    // ═══════════════════════════════
+    function makeMickeySVG(size, color) {
+      const head = size;
+      const ear  = size * 0.56;
+      const totalW = ear + head + ear * 0.4; // overlap
+      const totalH = ear * 0.7 + head;
+      const cx = totalW / 2;
+      const headCY = totalH - head / 2;
+      const earCY  = headCY - head * 0.38;
+      const earLX  = cx - head * 0.4;
+      const earRX  = cx + head * 0.4;
+
+      return `<svg width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="${earLX}" cy="${earCY}" r="${ear/2}" fill="${color}"/>
+        <circle cx="${earRX}" cy="${earCY}" r="${ear/2}" fill="${color}"/>
+        <circle cx="${cx}" cy="${headCY}" r="${head/2}" fill="${color}"/>
+      </svg>`;
+    }
+
+    // ═══════════════════════════════
+    // MICKEY ТАНЦУЕТ
+    // ═══════════════════════════════
+    function launchMickeyDance() {
+      const stage = document.getElementById('mickeyStage');
+      stage.innerHTML = '';
+
+      const configs = [
+        { size: 60,  color: '#C4362A', left: '8%',  delay: 0     },
+        { size: 80,  color: '#2E2520', left: '22%', delay: 0.1   },
+        { size: 50,  color: '#C4362A', left: '40%', delay: 0.05  },
+        { size: 90,  color: '#2E2520', left: '58%', delay: 0.15  },
+        { size: 55,  color: '#C4362A', left: '74%', delay: 0.08  },
+        { size: 70,  color: '#2E2520', left: '86%', delay: 0.2   },
+      ];
+
+      const dancers = configs.map(cfg => {
+        const el = document.createElement('div');
+        el.className = 'mickey-dancer';
+        el.innerHTML = makeMickeySVG(cfg.size, cfg.color);
+        el.style.left = cfg.left;
+
+        const danceDur = (0.32 + Math.random() * 0.12).toFixed(2);
+        el.style.animation = [
+          `mickeyDance ${danceDur}s ${cfg.delay}s ease-in-out infinite alternate`,
+          `mickeyRise 0.65s ${cfg.delay}s cubic-bezier(0.34,1.56,0.64,1) both`,
+        ].join(', ');
+
+        stage.appendChild(el);
+        return el;
+      });
+
+      launchConfetti();
+
+      setTimeout(() => {
+        dancers.forEach((el, i) => {
+          setTimeout(() => {
+            el.style.animation = 'mickeyFly 0.55s ease-in forwards';
+          }, i * 70);
+        });
+        setTimeout(() => { stage.innerHTML = ''; }, 5200);
+      }, 4000);
+    }
+
+    // ═══════════════════════════════
+    // КОНФЕТТИ
+    // ═══════════════════════════════
+    function launchConfetti() {
+      const stage  = document.getElementById('mickeyStage');
+      const colors = ['#C4362A','#C49234','#2A8C80','#6B42C8','#EDE8E0','#8B6E5A'];
+
+      for (let i = 0; i < 55; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece';
+        c.style.background   = colors[Math.floor(Math.random() * colors.length)];
+        c.style.left         = (Math.random() * 100) + 'vw';
+        c.style.width        = (5 + Math.random() * 7) + 'px';
+        c.style.height       = (5 + Math.random() * 7) + 'px';
+        c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        const dur   = 2.2 + Math.random() * 2;
+        const delay = Math.random() * 1.2;
+        c.style.animation = `confettiFall ${dur}s ${delay}s linear forwards`;
+        stage.appendChild(c);
+      }
+    }
+
+    // ═══════════════════════════════
+    // СБРОС МЕТРИК
+    // ═══════════════════════════════
+    function resetMetrics() {
+      errors = 0; hints = 0; hintLevel = 0; pendingEmojiScore = 0;
+      taskStart = Date.now();
+      modalShown = false; statusLocked = false;
+
+      document.getElementById('errCount').textContent    = '0 / 3';
+      document.getElementById('errBar').style.width      = '0%';
+      document.getElementById('errBar').style.background = '#C4362A';
+      document.getElementById('hintCount').textContent   = '0';
+      document.getElementById('hintBar').style.width     = '0%';
+      document.getElementById('timeDisplay').textContent = '0 сек';
+      document.getElementById('timeBar').style.width     = '5%';
+      document.getElementById('timeBar').style.background= '#2A8C80';
+      document.getElementById('resultText').style.display= 'none';
+      document.getElementById('hintText').style.display  = 'none';
+
+      const hintBtn = document.getElementById('btnHint');
+      hintBtn.textContent = 'Подсказка';
+      hintBtn.disabled    = false;
+      hintBtn.style.opacity = '';
+
+      // Удаляем кнопки "Следующая" / "Вернуться", которые добавляются динамически
+      document.querySelectorAll('.task-card .btn-check-dynamic').forEach(b => b.remove());
+    }
+
+    // ═══════════════════════════════
+    // UI-ХЕЛПЕРЫ
+    // ═══════════════════════════════
+    function showNormalInput() {
+      document.getElementById('answerInput').style.display = '';
+      document.getElementById('mcqOptions').style.display  = 'none';
+      document.getElementById('btnRow').style.display      = '';
+    }
+
+    function showMCQ() {
+      document.getElementById('answerInput').style.display = 'none';
+      document.getElementById('mcqOptions').style.display  = 'flex';
+      document.getElementById('btnRow').style.display      = 'none';
+    }
+
+    function showExplanation(text, cls) {
+      const el = document.getElementById('taskExplanation');
+      el.textContent = text;
+      el.className   = 'task-explanation ' + cls;
+      el.style.display = 'block';
+    }
+    function hideExplanation() {
+      document.getElementById('taskExplanation').style.display = 'none';
+    }
+
+    function setBadge(cls, _emoji, text) {
+      const b = document.getElementById('modeBadge');
+      b.className   = 'mode-badge ' + cls;
+      b.textContent = text;
+    }
+
+    function setModeIndicator() {
+      const cfgs = {
+        easy:   { bg: 'rgba(42,140,128,0.15)',  color: '#2A8C80', border: 'rgba(42,140,128,0.25)',  text: 'Лёгкий режим'  },
+        medium: { bg: 'rgba(196,146,52,0.15)',  color: '#C49234', border: 'rgba(196,146,52,0.25)',  text: 'Средний режим' },
+        hard:   { bg: 'rgba(107,66,200,0.15)',  color: '#6B42C8', border: 'rgba(107,66,200,0.25)',  text: 'Сложный режим' },
+      };
+      const cfg = cfgs[currentMode];
+      const el  = document.getElementById('modeIndicator');
+      el.style.background   = cfg.bg;
+      el.style.color        = cfg.color;
+      el.style.borderColor  = cfg.border;
+      el.textContent        = cfg.text;
+    }
+
+    function updateScoreDisplay() {
+      const total = taskHistory.reduce((s, t) => s + t.total, 0);
+      document.getElementById('streakCount').textContent =
+        taskHistory.length === 0 ? '—' : (total >= 0 ? '+' : '') + total.toFixed(1);
+      const pct = Math.min(Math.max((total + 6) / 12 * 100, 0), 100);
+      document.getElementById('streakBar').style.width = pct + '%';
+      document.getElementById('streakBar').style.background =
+        total >= 2 ? '#6B42C8' : total < 0 ? '#C4362A' : '#7A6E66';
+    }
+
+    function setStatus(dotCls, text) {
+      document.getElementById('pluginStatus').innerHTML =
+        `<span class="status-dot ${dotCls}"></span> ${text}`;
+    }
+
+    // ═══════════════════════════════
+    // ЗАГРУЗКА ЗАДАЧИ
+    // ═══════════════════════════════
+    function loadTask(index) {
+      currentTask = index;
+      currentMode = 'medium';
+      const t = normalTasks[index];
+
+      effMetrics.tasksStarted++;   // задача начата
+      resetMetrics();
+      hideExplanation();
+      showNormalInput();
+
+      document.getElementById('taskLabel').textContent =
+        `Задача ${index + 1} из ${normalTasks.length} — ${t.label}`;
+      document.getElementById('taskFormula').textContent = t.formula;
+      document.getElementById('answerInput').value = '';
+      document.getElementById('btnCheck').textContent = 'Проверить';
+      document.getElementById('btnCheck').onclick = checkAnswer;
+      document.getElementById('btnHint').style.display = '';
+
+      setBadge('mode-medium', '', 'Средний режим');
+      setModeIndicator();
+      updateScoreDisplay();
+
+      document.querySelectorAll('.task-dot').forEach((dot, i) => {
+        dot.className = 'task-dot'
+          + (done[i] ? ' done' : '')
+          + (i === index ? ' active' : '');
+      });
+      document.getElementById('btnPrev').disabled = index === 0;
+      document.getElementById('btnNext').disabled = index === normalTasks.length - 1;
+
+      // Восстанавливаем навигацию по задачам (могла быть скрыта в easy-режиме)
+      document.querySelector('.task-nav').style.display = '';
+
+      updateStatus();
+    }
+
+    function goToTask(index) {
+      // В лёгком режиме стрелка → ведёт к следующей лёгкой задаче, а не в средний
+      if (currentMode === 'easy') {
+        flashCard(() => loadNextEasyTask());
+        return;
+      }
+      if (index < 0 || index >= normalTasks.length) return;
+      loadTask(index);
+    }
+
+    // ═══════════════════════════════
+    // ПЕРЕКЛЮЧЕНИЕ → ЛЁГКИЙ
+    // ═══════════════════════════════
+    function switchToEasy() {
+      flashCard(() => {
+        currentMode = 'easy';
+        taskHistory = [];
+        currentEasyTask = easyTaskPool[easyTaskIndex % easyTaskPool.length];
+        easyTaskIndex++;
+        const t = currentEasyTask;
+
+        effMetrics.modeSwitches++;   // переключение в лёгкий
+        effMetrics.tasksStarted++;
+        resetMetrics();
+        setBadge('mode-easy', '', 'Лёгкий режим');
+        setModeIndicator();
+        showExplanation(t.explanation, t.explClass);
+        showMCQ();
+
+        document.getElementById('taskLabel').textContent   = t.label;
+        document.getElementById('taskFormula').textContent = t.formula;
+        document.getElementById('btnHint').style.display   = '';
+
+        const optEl = document.getElementById('mcqOptions');
+        optEl.innerHTML = '';
+        t.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className   = 'mcq-btn';
+          btn.textContent = opt;
+          btn.onclick = () => checkMCQ(btn, opt, t.correct);
+          optEl.appendChild(btn);
+        });
+
+        // Скрываем навигацию по задачам среднего режима — она не нужна в easy
+        document.querySelector('.task-nav').style.display = 'none';
+
+        statusLocked = true;
+        setStatus('dot-green', 'Режим изменён — задачи попроще');
+      });
+    }
+
+    // ═══════════════════════════════
+    // ПЕРЕКЛЮЧЕНИЕ → СЛОЖНЫЙ
+    // ═══════════════════════════════
+    function switchToHard() {
+      flashCard(() => {
+        currentMode = 'hard';
+        taskHistory = [];
+        currentHardTask = hardTaskPool[hardTaskIndex % hardTaskPool.length];
+        hardTaskIndex++;
+        const t = currentHardTask;
+
+        effMetrics.modeSwitches++;   // переключение в сложный
+        effMetrics.tasksStarted++;
+        resetMetrics();
+        setBadge('mode-hard', '', 'Сложный режим');
+        setModeIndicator();
+        showExplanation(t.explanation, t.explClass);
+        showNormalInput();
+
+        document.getElementById('taskLabel').textContent   = t.label;
+        document.getElementById('taskFormula').textContent = t.formula;
+        document.getElementById('answerInput').value = '';
+        document.getElementById('btnHint').style.display   = '';
+        document.getElementById('btnCheck').textContent    = 'Проверить';
+        document.getElementById('btnCheck').onclick = checkHardAnswer;
+
+        statusLocked = true;
+        setStatus('dot-green', 'Повышаем уровень — ты справишься');
+      });
+    }
+
+    // ═══════════════════════════════
+    // ОЦЕНКА И АДАПТАЦИЯ
+    // ═══════════════════════════════
+    function computeTaskScore() {
+      const secs  = Math.round((Date.now() - taskStart) / 1000);
+      const ratio = secs / EXPECTED_TIME[currentMode];
+
+      const errScore  = errors === 0 ? 2 : errors === 1 ? 0 : -2;
+      const timeScore = ratio < 0.7 ? 1 : ratio < 1.2 ? 0 : -1;
+      const hintScore = hintLevel === 0 ? 1 : hintLevel === 1 ? 0 : -1;
+      const emoScore  = pendingEmojiScore * 0.7;   // ← вес поднят с 0.5 до 0.7
+
+      let stabilityScore = 0;
+      if (taskHistory.length >= 1) {
+        const prev     = taskHistory[taskHistory.length - 1];
+        const curQuick = ratio < 0.7;
+        const curBad   = !curQuick || errors >= 2 || hintLevel >= 2;
+        const prevBad  = !prev.wasQuick || prev.hadErrors || prev.hint2Used;
+        if (curQuick && errors === 0 && prev.wasQuick && prev.errors === 0) stabilityScore = 1;
+        else if (curBad && prevBad) stabilityScore = -1;
+      }
+
+      return {
+        total:         errScore + timeScore + hintScore + emoScore + stabilityScore,
+        errScore, timeScore, hintScore, emoScore, stabilityScore, ratio,
+        wasQuick:  ratio < 0.7,
+        hadErrors: errors >= 2,
+        hint2Used: hintLevel >= 2,
+        errors,
+      };
+    }
+
+    // Мгновенный снимок текущего состояния — для дебаг-панели
+    function computePreview() {
+      return computeTaskScore();
+    }
+
+    // Возвращает true, если есть признаки демотивации / фрустрации
+    function isDemotivated() {
+      return pendingEmojiScore <= -0.5;
+    }
+
+    // ── Загрузить следующую задачу из easyTaskPool ────────────────────
+    // Вся easy-навигация идёт через эту функцию — один источник истины.
+    function loadNextEasyTask() {
+      currentEasyTask = easyTaskPool[easyTaskIndex % easyTaskPool.length];
+      easyTaskIndex++;
+      const t = currentEasyTask;
+
+      effMetrics.tasksStarted++;   // следующая задача в easy начата
+      resetMetrics();
+      hideExplanation();
+      showExplanation(t.explanation, t.explClass);
+      showMCQ();
+
+      document.getElementById('taskLabel').textContent   = t.label;
+      document.getElementById('taskFormula').textContent = t.formula;
+      document.getElementById('resultText').style.display = 'none';
+      document.getElementById('hintText').style.display   = 'none';
+
+      // Удаляем старые динамически добавленные кнопки "Следующая" / "Вернуться"
+      document.querySelectorAll('.task-card .btn-check-dynamic').forEach(b => b.remove());
+
+      const optEl = document.getElementById('mcqOptions');
+      optEl.innerHTML = '';
+      t.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className   = 'mcq-btn';
+        btn.textContent = opt;
+        btn.onclick = () => checkMCQ(btn, opt, t.correct);
+        optEl.appendChild(btn);
+      });
+
+      const msg = isDemotivated()
+        ? 'Держимся в лёгком — замечаем усталость'
+        : 'Ещё одна задача — закрепим понимание';
+      statusLocked = true;
+      setStatus('dot-yellow', msg);
+      setBadge('mode-easy', '', 'Лёгкий режим');
+      setModeIndicator();
+
+      // Навигация среднего режима скрыта — в easy она не нужна
+      document.querySelector('.task-nav').style.display = 'none';
+
+      updateDebugPanel();
+    }
+
+    function evaluateAdaptation() {
+      const result = computeTaskScore();
+
+      // ── ЛЁГКИЙ РЕЖИМ ────────────────────────────────────────────────
+      // Навигация в easy теперь идёт через goNextFromEasy() → loadNextEasyTask().
+      // Если evaluateAdaptation вдруг вызван в easy (страховочная ветка) — грузим следующую задачу.
+      if (currentMode === 'easy') {
+        flashCard(() => loadNextEasyTask());
+        return;
+      }
+
+      // ── СРЕДНИЙ РЕЖИМ ─────────────────────────────────────────────
+      taskHistory.push(result);
+      if (taskHistory.length > 3) taskHistory.shift();
+      updateScoreDisplay();
+
+      const last = result;
+
+      if (last.hadErrors)  { switchToEasy(); return; }
+      if (last.hint2Used)  { switchToEasy(); return; }
+
+      if (taskHistory.length >= 2) {
+        const prev = taskHistory[taskHistory.length - 2];
+        if (last.wasQuick && last.errors === 0 && !last.hint2Used &&
+            prev.wasQuick && prev.errors === 0 && !prev.hint2Used) {
+          switchToHard(); return;
+        }
+        const lastBad = !last.wasQuick || last.hadErrors || last.hint2Used;
+        const prevBad = !prev.wasQuick || prev.hadErrors || prev.hint2Used;
+        if (lastBad && prevBad) { switchToEasy(); return; }
+      }
+
+      if (taskHistory.length >= 3) {
+        const total = taskHistory.reduce((s, t) => s + t.total, 0);
+        if (total >= 4 && last.errors === 0 && !last.hint2Used) { switchToHard(); return; }
+        if (total <= -4) { switchToEasy(); return; }
+      }
+
+      updateDebugPanel();
+    }
+
+    // ═══════════════════════════════
+    // ПРОВЕРКА — ОБЫЧНЫЙ
+    // ═══════════════════════════════
+    function checkAnswer() {
+      const answer = document.getElementById('answerInput').value.trim().replace(/\s/g, '');
+      const t = normalTasks[currentTask];
+      const correct = t.answers.some(a => a.replace(/\s/g, '') === answer);
+      const resultEl = document.getElementById('resultText');
+
+      if (correct) {
+        resultEl.className   = 'result-text-box correct';
+        resultEl.textContent = '✓ Правильно! Отличная работа!';
+        resultEl.style.display = 'block';
+        done[currentTask] = true;
+        document.querySelectorAll('.task-dot')[currentTask].className = 'task-dot done active';
+
+        // Метрики: задача решена
+        effMetrics.tasksCompleted++;
+        effMetrics.totalTimeSec += Math.round((Date.now() - taskStart) / 1000);
+        effMetrics.totalHints   += hints;
+        updateEffMetrics();
+
+        launchMickeyDance();
+        showMotivationPhrase();
+        evaluateAdaptation();
+        if (currentMode !== 'medium') return;
+
+        if (currentTask < normalTasks.length - 1) {
+          const btn = document.getElementById('btnCheck');
+          btn.textContent = 'Следующая →';
+          btn.onclick = () => goToTask(currentTask + 1);
+        }
+      } else {
+        errors++;
+        resultEl.className   = 'result-text-box wrong';
+        resultEl.textContent = '✗ Попробуй ещё раз';
+        resultEl.style.display = 'block';
+        document.getElementById('errCount').textContent = errors + ' / 3';
+        document.getElementById('errBar').style.width   = Math.min(errors * 33, 100) + '%';
+      }
+      updateStatus();
+      updateDebugPanel();
+    }
+
+    // ═══════════════════════════════
+    // НАВИГАЦИЯ В ЛЁГКОМ РЕЖИМЕ
+    // Единая функция "что дальше" — вызывается кнопкой после любого ответа.
+    // Плагин решает: остаться в easy или вернуться в medium.
+    // ═══════════════════════════════
+    function goNextFromEasy() {
+      // Возврат в средний режим ТОЛЬКО при двух условиях одновременно:
+      // 1. Ни одной ошибки на этой задаче
+      // 2. Нет сигнала демотивации от чек-ина
+      if (!isDemotivated() && errors === 0) {
+        // Ученик справился хорошо — плавно возвращаем в средний режим
+        effMetrics.modeSwitches++;   // возврат easy→medium считается сменой режима
+        loadTask(currentTask);
+      } else {
+        // Есть ошибки или демотивация — даём ещё одну лёгкую задачу
+        flashCard(() => loadNextEasyTask());
+      }
+      updateEffMetrics();
+    }
+
+    // Добавить кнопку "Следующая задача" после ответа в лёгком режиме.
+    // Вызывается как после верного, так и после неверного ответа.
+    function showEasyNextButton() {
+      // Не добавляем повторно, если кнопка уже есть
+      if (document.querySelector('.btn-check-dynamic')) return;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className     = 'btn-check btn-check-dynamic';
+      nextBtn.style.cssText = 'margin-top:14px;width:100%;';
+      nextBtn.textContent   = 'Следующая задача →';
+      nextBtn.onclick = () => {
+        nextBtn.remove();
+        goNextFromEasy();
+      };
+      document.querySelector('.task-card').appendChild(nextBtn);
+    }
+
+    // ═══════════════════════════════
+    // ПРОВЕРКА — MCQ (лёгкий режим)
+    // ═══════════════════════════════
+    function checkMCQ(btn, selected, correct) {
+      // Блокируем все варианты — повторный клик невозможен
+      document.querySelectorAll('.mcq-btn').forEach(b => { b.onclick = null; });
+      const resultEl = document.getElementById('resultText');
+
+      if (selected === correct) {
+        // ── ВЕРНЫЙ ОТВЕТ ──────────────────────────────────────────────
+        btn.classList.add('correct');
+        resultEl.className    = 'result-text-box correct';
+        resultEl.textContent  = '✓ Правильно!';
+        resultEl.style.display = 'block';
+
+        // Метрики: задача в easy решена
+        effMetrics.tasksCompleted++;
+        effMetrics.totalTimeSec += Math.round((Date.now() - taskStart) / 1000);
+        effMetrics.totalHints   += hints;
+        updateEffMetrics();
+
+        launchMickeyDance();
+        showMotivationPhrase();
+
+        // Показываем кнопку — goNextFromEasy внутри решит, куда вести
+        showEasyNextButton();
+
+      } else {
+        // ── НЕВЕРНЫЙ ОТВЕТ ────────────────────────────────────────────
+        // Считаем ошибку (важно для goNextFromEasy — после ошибки возврат в medium заблокирован)
+        errors++;
+        btn.classList.add('wrong');
+        // Подсвечиваем правильный вариант
+        document.querySelectorAll('.mcq-btn').forEach(b => {
+          if (b.textContent === correct) b.classList.add('correct');
+        });
+        resultEl.className    = 'result-text-box wrong';
+        resultEl.textContent  = '✗ Не совсем — правильный ответ выделен';
+        resultEl.style.display = 'block';
+        document.getElementById('errCount').textContent = errors + ' / 3';
+        document.getElementById('errBar').style.width   = Math.min(errors * 33, 100) + '%';
+        updateStatus();
+        updateDebugPanel();
+
+        // Показываем кнопку даже после ошибки — ученик должен иметь путь вперёд
+        showEasyNextButton();
+      }
+    }
+
+    // ═══════════════════════════════
+    // ПРОВЕРКА — СЛОЖНЫЙ
+    // ═══════════════════════════════
+    function checkHardAnswer() {
+      const norm = s => s.replace(/\s/g, '').replace(/\^2/g, '²');
+      const answer  = norm(document.getElementById('answerInput').value.trim());
+      const correct = currentHardTask.answers.some(a => norm(a) === answer);
+      const resultEl = document.getElementById('resultText');
+
+      if (correct) {
+        resultEl.className   = 'result-text-box correct';
+        resultEl.textContent = '✓ Великолепно! Сложная задача решена!';
+        resultEl.style.display = 'block';
+
+        // Метрики: hard-задача решена
+        effMetrics.tasksCompleted++;
+        effMetrics.totalTimeSec += Math.round((Date.now() - taskStart) / 1000);
+        effMetrics.totalHints   += hints;
+        updateEffMetrics();
+
+        launchMickeyDance();
+        showMotivationPhrase();
+        const btn = document.getElementById('btnCheck');
+        btn.textContent = 'К следующей задаче →';
+        btn.onclick = () => goToTask((currentTask + 1) % normalTasks.length);
+        updateDebugPanel();
+      } else {
+        errors++;
+        resultEl.className   = 'result-text-box wrong';
+        resultEl.textContent = '✗ Попробуй ещё раз — перемножь каждое слагаемое';
+        resultEl.style.display = 'block';
+        document.getElementById('errCount').textContent = errors + ' / 3';
+        document.getElementById('errBar').style.width   = Math.min(errors * 33, 100) + '%';
+        updateStatus();
+        updateDebugPanel();
+      }
+    }
+
+    // ═══════════════════════════════
+    // ТАЙМЕР
+    // ═══════════════════════════════
+    setInterval(() => {
+      const secs  = Math.round((Date.now() - taskStart) / 1000);
+      const ratio = secs / EXPECTED_TIME[currentMode];
+      document.getElementById('timeDisplay').textContent = secs + ' сек';
+      document.getElementById('timeBar').style.width     = Math.min(ratio * 100, 100) + '%';
+      document.getElementById('timeBar').style.background =
+        ratio > 1.2 ? '#C4362A' : ratio > 0.7 ? '#C49234' : '#2A8C80';
+      updateStatus();
+      updateDebugPanel();
+    }, 1000);
+
+    // ═══════════════════════════════
+    // ПОДСКАЗКА (2 УРОВНЯ)
+    // ═══════════════════════════════
+    function showHint() {
+      if (hintLevel >= 2) return;
+
+      const t = currentMode === 'hard' ? currentHardTask
+              : currentMode === 'easy' ? currentEasyTask
+              : normalTasks[currentTask];
+
+      const hintEl  = document.getElementById('hintText');
+      const hintBtn = document.getElementById('btnHint');
+
+      if (hintLevel === 0) {
+        hintLevel = 1;
+        hintEl.className     = 'hint-text-box hint-level-1';
+        hintEl.textContent   = t.hint1;
+        hintEl.style.display = 'block';
+        hintBtn.textContent  = 'Ещё подсказка';
+        hints++;
+        document.getElementById('hintCount').textContent = hints;
+        document.getElementById('hintBar').style.width   = '50%';
+        document.getElementById('hintBar').style.background = '#C49234';
+      } else {
+        hintLevel = 2;
+        hintEl.className     = 'hint-text-box hint-level-2';
+        hintEl.textContent   = t.hint2;
+        hintBtn.textContent  = 'Подсказки закончились';
+        hintBtn.disabled     = true;
+        hintBtn.style.opacity = '0.35';
+        hints++;
+        document.getElementById('hintCount').textContent = hints;
+        document.getElementById('hintBar').style.width   = '100%';
+        document.getElementById('hintBar').style.background = '#C4362A';
+      }
+      updateStatus();
+      updateDebugPanel();
+    }
+
+    // ═══════════════════════════════
+    // ПРОГНОЗ + ДЕБАГ ПАНЕЛЬ
+    // ═══════════════════════════════
+    function predictNextMode(p) {
+      const { total, ratio } = p;
+      const seriesTotal = taskHistory.reduce((s, t) => s + t.total, 0) + total;
+
+      if (currentMode === 'easy') {
+        if (isDemotivated())
+          return { mode: 'easy', reason: 'Обнаружена фрустрация — остаёмся в лёгком для восстановления уверенности' };
+        if (errors >= 1)
+          return { mode: 'easy', reason: 'Есть ошибки в лёгком режиме — даём ещё одну задачу для закрепления' };
+        if (pendingEmojiScore >= 0.5 && errors === 0)
+          return { mode: 'medium', reason: 'Хорошие результаты и позитивный настрой — готовы к среднему режиму' };
+        return { mode: 'easy', reason: 'Продолжаем в лёгком — ждём уверенного прогресса без ошибок' };
+      }
+
+      if (currentMode === 'hard') {
+        return { mode: 'medium', reason: 'После сложной задачи — возврат к среднему режиму для оценки серии' };
+      }
+
+      // medium
+      if (errors >= 2)
+        return { mode: 'easy', reason: 'Более 2 ошибок в задаче — система снижает сложность' };
+      if (hintLevel >= 2)
+        return { mode: 'easy', reason: 'Использована подсказка 2 уровня — признак перегрузки' };
+
+      if (taskHistory.length >= 1) {
+        const prev = taskHistory[taskHistory.length - 1];
+        if (ratio < 0.7 && errors === 0 && prev.wasQuick && prev.errors === 0)
+          return { mode: 'hard', reason: 'Два быстрых чистых решения подряд — повышаем сложность' };
+        const curBad  = ratio >= 0.7 || errors >= 1 || hintLevel >= 2;
+        const prevBad = !prev.wasQuick || prev.hadErrors || prev.hint2Used;
+        if (curBad && prevBad)
+          return { mode: 'easy', reason: 'Два трудных задания подряд — снижаем нагрузку' };
+      }
+
+      if (taskHistory.length >= 2 && seriesTotal >= 4 && errors === 0)
+        return { mode: 'hard', reason: 'Сумма серии ≥ 4 без ошибок — переходим на сложный уровень' };
+      if (seriesTotal <= -4)
+        return { mode: 'easy', reason: 'Сумма серии ≤ −4 — снижаем сложность' };
+
+      return { mode: 'medium', reason: 'Показатели в норме — режим не меняется' };
+    }
+
+    function updateDebugPanel() {
+      const p    = computePreview();
+      const pred = predictNextMode(p);
+
+      const fmt  = v => (v > 0 ? '+' : '') + (Number.isInteger(v) ? v : v.toFixed(1));
+      const col  = v => v > 0 ? '#5EC288' : v < 0 ? '#C4362A' : '#7A6E66';
+
+      const factors = [
+        ['dbgErr',  p.errScore],
+        ['dbgTime', p.timeScore],
+        ['dbgHint', p.hintScore],
+        ['dbgEmo',  p.emoScore],
+        ['dbgStab', p.stabilityScore],
+        ['dbgTotal',p.total],
+      ];
+      factors.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = fmt(val);
+        el.style.color = col(val);
+      });
+
+      // Эмоциональный сигнал
+      const emoEl = document.getElementById('dbgEmoState');
+      if (emoEl) {
+        const emoText =
+          pendingEmojiScore === 0 && !modalShown   ? 'Нет данных' :
+          pendingEmojiScore >=  1                  ? 'Отлично — в потоке' :
+          pendingEmojiScore >=  0.5                ? 'Хорошее настроение' :
+          pendingEmojiScore ===  0                 ? 'Нейтрально' :
+          pendingEmojiScore >= -0.5                ? 'Немного устал(-а)' :
+                                                     'Фрустрация / усталость';
+        emoEl.textContent  = emoText;
+        emoEl.style.color  = col(pendingEmojiScore);
+      }
+
+      // Прогноз
+      const predEl = document.getElementById('dbgPrediction');
+      if (predEl) {
+        const names  = { easy: 'Лёгкий режим', medium: 'Средний режим', hard: 'Сложный режим' };
+        const colors = { easy: '#2A8C80', medium: '#C49234', hard: '#6B42C8' };
+        predEl.textContent = names[pred.mode];
+        predEl.style.color = colors[pred.mode];
+      }
+
+      // Обоснование
+      const reasonEl = document.getElementById('dbgReason');
+      if (reasonEl) reasonEl.textContent = pred.reason;
+    }
+
+    // ═══════════════════════════════
+    // МОТИВАЦИОННЫЕ ФРАЗЫ
+    // ═══════════════════════════════
+    const motivationPhrases = [
+      "Правильно! Задача даже не успела испугаться 💥",
+      "Мозг включён, математика побеждена! 🧠",
+      "Один ноль в твою пользу. Продолжай громить 🔥",
+      "Следующая задача уже нервничает 👻",
+      "Ты решаешь быстрее, чем я успеваю хвалить! ⚡",
+      "Математика была тут. Ты её победил. Занавес 🎭",
+      "Правильно! Хотя задача надеялась, что нет 😏",
+      "Шах и мат, уравнение! 🏆",
+      "Если бы за это давали медали — ты уже чемпион 🥇",
+      "Задача поставлена. Задача решена. Красота ✨",
+      "Да ты математический ниндзя! 🥷",
+      "Мне кажется, задача тебя боялась с самого начала 😎",
+      "Ещё одна жертва твоей математической мощи ⚔️",
+      "Микки доволен. А Микки — строгий судья 🎩",
+      "Эйнштейн в чате? Похоже, да! 🤯",
+    ];
+
+    let _toastTimer = null;
+
+    function showMotivationPhrase() {
+      const toast = document.getElementById('motivationToast');
+      if (!toast) return;
+
+      // Если предыдущий тост ещё виден — сбрасываем таймер
+      if (_toastTimer) { clearTimeout(_toastTimer); _toastTimer = null; }
+
+      const phrase = motivationPhrases[Math.floor(Math.random() * motivationPhrases.length)];
+      toast.textContent = phrase;
+      toast.classList.remove('hide');
+      toast.classList.add('show');
+
+      _toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+        _toastTimer = setTimeout(() => toast.classList.remove('hide'), 350);
+      }, 2300);
+    }
+
+    // ═══════════════════════════════
+    // ОБНОВЛЕНИЕ МЕТРИК ЭФФЕКТИВНОСТИ
+    // ═══════════════════════════════
+    function updateEffMetrics() {
+      const m = effMetrics;
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      const bar = (id, pct, color) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.width = Math.min(pct, 100).toFixed(1) + '%';
+        if (color) el.style.background = color;
+      };
+
+      // 1. Completion Rate
+      if (m.tasksStarted > 0) {
+        const pct = (m.tasksCompleted / m.tasksStarted * 100);
+        set('mCompletion', pct.toFixed(0) + '%');
+        bar('mCompletionBar', pct,
+          pct >= 75 ? '#2A8C80' : pct >= 45 ? '#C49234' : '#C4362A');
+      } else {
+        set('mCompletion', '—');
+        bar('mCompletionBar', 0);
+      }
+
+      // 2. Emotional Distribution
+      const emoTotal = m.emoResponses.reduce((s, v) => s + v, 0);
+      set('mEmoTotal', emoTotal > 0 ? emoTotal + ' отв.' : '0');
+      const emoIds  = ['mEmo1','mEmo2','mEmo3','mEmo4','mEmo5'];
+      const emoPIds = ['mEmo1p','mEmo2p','mEmo3p','mEmo4p','mEmo5p'];
+      m.emoResponses.forEach((count, i) => {
+        const pct = emoTotal > 0 ? count / emoTotal * 100 : 0;
+        bar(emoIds[i], pct);
+        set(emoPIds[i], emoTotal > 0 ? pct.toFixed(0) + '%' : '—');
+      });
+
+      // 3. Average Time per Task
+      if (m.tasksCompleted > 0) {
+        const avg = Math.round(m.totalTimeSec / m.tasksCompleted);
+        set('mAvgTime', avg + ' сек');
+        // Шкала: 0–120 сек (120 = hard max)
+        const pct = avg / 120 * 100;
+        bar('mAvgTimeBar', pct,
+          avg <= 45 ? '#2A8C80' : avg <= 90 ? '#C49234' : '#C4362A');
+      } else {
+        set('mAvgTime', '—');
+        bar('mAvgTimeBar', 0);
+      }
+
+      // 4. Hint Rate
+      if (m.tasksCompleted > 0) {
+        const rate = m.totalHints / m.tasksCompleted;
+        set('mHintRate', rate.toFixed(1));
+        // Шкала: 0–3 подсказки/задача
+        const pct = rate / 3 * 100;
+        bar('mHintRateBar', pct,
+          rate <= 0.5 ? '#2A8C80' : rate <= 1.2 ? '#C49234' : '#C4362A');
+      } else {
+        set('mHintRate', '—');
+        bar('mHintRateBar', 0);
+      }
+
+      // 5. Mode Switch Count
+      set('mModeSwitches', m.modeSwitches);
+      // Шкала: каждые 5 смен = 100% (после 5 — красный)
+      bar('mModeSwitchesBar', m.modeSwitches / 5 * 100,
+        m.modeSwitches <= 2 ? '#2A8C80' : m.modeSwitches <= 4 ? '#C49234' : '#C4362A');
+    }
+
+    // ═══════════════════════════════
+    // ЧЕК-ИН: ВОПРОСЫ + ВЕСА
+    // ═══════════════════════════════
+    const checkInQuestions = [
+      {
+        text: "Как тебе сейчас уровень задач?",
+        options: [
+          { text: "Слишком легко, скучно",             weight:  1   },
+          { text: "В самый раз, комфортно",             weight:  0.5 },
+          { text: "Немного сложновато, но интересно",   weight:  0   },
+          { text: "Довольно сложно",                    weight: -0.5 },
+          { text: "Очень тяжело, почти не справляюсь",  weight: -1   },
+        ],
+      },
+      {
+        text: "Как ты себя чувствуешь во время решения задач?",
+        options: [
+          { text: "Спокойно и уверенно",                        weight:  1   },
+          { text: "Сосредоточенно, в потоке",                   weight:  0.5 },
+          { text: "Легко раздражаюсь",                          weight:  0   },
+          { text: "Устал(-а), уже трудно сосредоточиться",      weight: -0.5 },
+          { text: "Тревожно / боюсь ошибиться",                 weight: -1   },
+        ],
+      },
+      {
+        text: "Хочешь ли ты продолжать в таком же темпе?",
+        options: [
+          { text: "Да, всё отлично, давай дальше",   weight:  1   },
+          { text: "Можно чуть сложнее",               weight:  0.5 },
+          { text: "Лучше немного проще",              weight:  0   },
+          { text: "Хочу поменять тип задач",          weight: -0.5 },
+          { text: "Хочу сделать перерыв",             weight: -1   },
+        ],
+      },
+      {
+        text: "Как ты ощущаешь свой прогресс?",
+        options: [
+          { text: "Чувствую, что хорошо расту",         weight:  1   },
+          { text: "Иду нормально",                       weight:  0.5 },
+          { text: "Кажется, стал(-а) хуже решать",       weight:  0   },
+          { text: "Не понимаю, что происходит",          weight: -0.5 },
+          { text: "Уже не очень хочется продолжать",     weight: -1   },
+        ],
+      },
+      {
+        text: "Как у тебя с концентрацией сейчас?",
+        options: [
+          { text: "Отличная, легко сосредотачиваюсь",  weight:  1   },
+          { text: "Нормальная",                         weight:  0.5 },
+          { text: "Начинаю отвлекаться",                weight:  0   },
+          { text: "Уже сильно устал(-а)",               weight: -0.5 },
+          { text: "Трудно думать",                      weight: -1   },
+        ],
+      },
+    ];
+
+    let checkInIndex = 0;
+
+    function showEmoModal() {
+      const q = checkInQuestions[checkInIndex % checkInQuestions.length];
+      checkInIndex++;
+
+      document.getElementById('modalQuestion').textContent = q.text;
+
+      const optEl = document.getElementById('modalOptions');
+      optEl.innerHTML = '';
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className   = 'option-card';
+        btn.textContent = opt.text;
+        btn.onclick = () => selectOption(btn, opt.weight);
+        optEl.appendChild(btn);
+      });
+
+      document.getElementById('emoModal').classList.add('visible');
+    }
+
+    function selectOption(btn, weight) {
+      // Блокируем повторный клик
+      document.querySelectorAll('.option-card').forEach(b => {
+        b.onclick = null;
+        if (b !== btn) b.classList.add('dimmed');
+      });
+      btn.classList.add('selected');
+
+      // Закрываем с анимацией
+      const inner = document.getElementById('emoModalInner');
+      setTimeout(() => {
+        inner.classList.add('closing');
+        setTimeout(() => {
+          document.getElementById('emoModal').classList.remove('visible');
+          inner.classList.remove('closing');
+        }, 300);
+      }, 350);
+
+      // Сохраняем вес и обновляем статус
+      pendingEmojiScore = weight;
+      statusLocked = true;
+
+      // Метрики: записываем ответ чек-ина по позиции (0=+1, 1=+0.5, 2=0, 3=−0.5, 4=−1)
+      const emoIdx = weight === 1 ? 0 : weight === 0.5 ? 1 : weight === 0 ? 2 : weight === -0.5 ? 3 : 4;
+      effMetrics.emoResponses[emoIdx]++;
+      updateEffMetrics();
+
+      if (weight >= 0.5) {
+        setStatus('dot-green', 'Отлично — продолжаем!');
+      } else if (weight <= -0.5) {
+        setStatus('dot-yellow', 'Понял — учтём настроение');
+      } else {
+        setStatus('dot-yellow', 'Понял, держим темп');
+      }
+      updateDebugPanel();
+    }
+
+    // ═══════════════════════════════
+    // СТАТУС
+    // ═══════════════════════════════
+    function updateStatus() {
+      if (statusLocked) return;
+      const secs   = Math.round((Date.now() - taskStart) / 1000);
+      const ratio  = secs / EXPECTED_TIME[currentMode];
+      const isRed    = errors >= 2 || hintLevel >= 2 || ratio > 1.2;
+      const isYellow = errors === 1 || hintLevel === 1 || ratio > 0.7;
+
+      if (isRed) {
+        setStatus('dot-red', 'Много ошибок — скоро появится чекин');
+        if (!modalShown) { modalShown = true; setTimeout(showEmoModal, 400); }
+      } else if (isYellow) {
+        setStatus('dot-yellow', 'Небольшие трудности — наблюдаем');
+      } else {
+        setStatus('dot-green', 'Всё в порядке — продолжаем');
+      }
+    }
+
+    // ═══════════════════════════════
+    // МОБИЛЬНЫЙ ТОГГЛ ПАНЕЛИ
+    // ═══════════════════════════════
+    function togglePanel() {
+      const panel  = document.getElementById('pluginPanel');
+      const btn    = document.getElementById('panelToggle');
+      const isOpen = panel.classList.toggle('panel-open');
+      btn.textContent = '';
+      // Пересоздаём содержимое кнопки (иконка + текст)
+      const icon = document.createElement('div');
+      icon.className = 'mickey-icon';
+      icon.innerHTML = '<span></span>';
+      btn.appendChild(icon);
+      btn.appendChild(document.createTextNode(isOpen ? ' Закрыть' : ' Плагин'));
+    }
+
+    loadTask(0);
+    updateDebugPanel();
+    updateEffMetrics();
+  </script>
+
+</body>
+</html>
